@@ -3,7 +3,7 @@
 require_relative "lib/solid_interactor/version"
 
 Gem::Specification.new do |spec|
-  spec.name          = "solid-interactor"
+  spec.name          = "solid_interactor"
   spec.version       = SolidInteractor::VERSION
   spec.authors       = ["Eugene Dobrorodnov"]
   spec.email         = ["ei.dobrorodnov@gmail.com"]
