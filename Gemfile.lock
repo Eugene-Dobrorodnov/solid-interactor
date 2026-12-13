@@ -1,7 +1,7 @@
 PATH
   remote: .
   specs:
-    solid-interactor (0.1.0)
+    solid_interactor (0.1.0)
 
 GEM
   remote: https://rubygems.org/
@@ -29,7 +29,7 @@ PLATFORMS
 DEPENDENCIES
   rake (~> 13.0)
   rspec (~> 3.0)
-  solid-interactor!
+  solid_interactor!
 
 BUNDLED WITH
    2.5.3
