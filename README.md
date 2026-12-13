@@ -1,6 +1,6 @@
 # SolidInteractor
 
-Lightweight, zero-dependency implementation of the Interactor pattern for Ruby. Organizes complex business logic into single-purpose, composable service objects with built-in context management, failure handling, and rollback support.
+Lightweight, zero-dependency implementation of the Interactor pattern for Ruby. Organizes complex business logic into single-purpose, composable service objects with built-in context management.
 
 ## Installation
 
@@ -44,7 +44,7 @@ Invoke the service with `.call` and access declared outputs directly on the resu
 
 ```ruby
 result = SearchArticles.call(keyword: "ruby", limit: 5)
-result.records # => ActiveRecord::Relation
+result.scope # => ActiveRecord::Relation
 result.total   # => 42
 ```
 
@@ -64,11 +64,6 @@ def call
 end
 ```
 
-## Contributing
-
-Bug reports and pull requests are welcome on GitHub at https://github.com/[USERNAME]/solid_interactor.
-
 ## License
 
 The gem is available as open source under the terms of the [MIT License](https://opensource.org/licenses/MIT).
-# solid-interactor
