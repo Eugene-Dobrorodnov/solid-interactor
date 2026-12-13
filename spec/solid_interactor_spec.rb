@@ -1,0 +1,236 @@
+# frozen_string_literal: true
+
+require 'spec_helper'
+
+class WithoutCallDummyService
+  include SolidInteractor
+end
+
+class InheritedWithoutCallDummyService < WithoutCallDummyService; end
+class InheritedFromChainWithoutCallDummyService < InheritedWithoutCallDummyService; end
+
+class WithoutOutputsDummyService
+  include SolidInteractor
+
+  def call; end
+end
+
+class InheritedWithoutOutputsDummyService < WithoutOutputsDummyService; end
+class InheritedFromChainWithoutOutputsDummyService < InheritedWithoutOutputsDummyService; end
+
+class WithInvalidInputOptions
+  include SolidInteractor
+
+  input :value, invalid_param: true
+
+  def call; end
+end
+
+class InheritedWithInvalidInputOptions < WithInvalidInputOptions; end
+class InheritedFromChainWithInvalidInputOptions < InheritedWithInvalidInputOptions; end
+
+class DummyService
+  include SolidInteractor
+
+  inputs :param_1, :param_2
+  input :default_param, default: 'DEFAULT_VALUE'
+  input :required_param, required: true
+
+  outputs :result, :default_input, :all_inputs
+
+  def call
+    outputs.all_inputs = inputs
+    outputs.default_input = inputs.default_param
+    outputs.result = 'RESULT'
+  end
+end
+
+class InheritedDummyService < DummyService; end
+class InheritedFromChainDummyService < InheritedDummyService; end
+
+class OverrideParentService
+  include SolidInteractor
+
+  input :per_page, default: 10
+
+  outputs :per_page
+
+  def call
+    outputs.per_page = inputs.per_page
+  end
+end
+
+class OverrideChildService < OverrideParentService
+  input :per_page, default: 50
+end
+
+class OverrideGrandchildService < OverrideChildService; end
+
+class MutatingInputsService
+  include SolidInteractor
+
+  input :value, default: 'DEFAULT'
+
+  def call
+    inputs.value = 'CHANGED'
+  end
+end
+
+class MutatingFrozenObjectService
+  include SolidInteractor
+
+  def call
+    [].freeze << 'item'
+  end
+end
+
+class TypedInputsService
+  include SolidInteractor
+
+  input :page, type: Integer
+  input :flag, type: [TrueClass, FalseClass]
+
+  outputs :page, :flag
+
+  def call
+    outputs.page = inputs.page
+    outputs.flag = inputs.flag
+  end
+end
+
+class InheritedTypedInputsService < TypedInputsService; end
+
+describe SolidInteractor do
+  shared_examples 'common interactor logic' do
+    let(:params) do
+      {
+        param_1: 'PARAM_1',
+        param_2: 'PARAM_2',
+        default_param: 'DEFAULT',
+        required_param: 'REQUIRED_VALUE'
+      }
+    end
+
+    it 'set all symbolize inputs' do
+      result = subject.call(params).all_inputs
+
+      params.each do |key, value|
+        expect(result[key]).to eq(value)
+      end
+    end
+
+    it 'set all stringify inputs' do
+      stringify_params = params.each_with_object({}) { |(k, v), result| result[k.to_s] = v }
+      result = subject.call(stringify_params).all_inputs
+
+      params.each do |key, value|
+        expect(result[key]).to eq(value)
+      end
+    end
+
+    it 'set all named inputs' do
+      result = subject.call(**params).all_inputs
+
+      params.each do |key, value|
+        expect(result[key]).to eq(value)
+      end
+    end
+
+    it 'set default value' do
+      expect(subject.call(required_param: 'value').default_input).to eq('DEFAULT_VALUE')
+    end
+
+    it 'returns correct result' do
+      expect(subject.call(required_param: 'value').result).to eq('RESULT')
+    end
+
+    it 'returns outputs as Struct' do
+      expect(subject.call(required_param: 'value').is_a?(Struct)).to eq(true)
+    end
+
+    it "returns 'nil' without 'outputs'" do
+      expect(WithoutOutputsDummyService.call).to eq(nil)
+    end
+
+    it "returns 'nil' without 'outputs' inherited" do
+      expect(InheritedFromChainWithoutOutputsDummyService.call).to eq(nil)
+    end
+
+    context 'raises error' do
+      it 'without call method' do
+        expect { WithoutCallDummyService.call }.to raise_error(NoMethodError)
+      end
+
+      it 'without call method inherited' do
+        expect { InheritedFromChainWithoutCallDummyService.call }.to raise_error(NoMethodError)
+      end
+
+      it 'without required inputs' do
+        expect { subject.call }.to raise_error(KeyError)
+      end
+
+      it 'with invalid inputs' do
+        expect { subject.call(invalid_param: 'invalid') }.to raise_error(ArgumentError)
+      end
+
+      it 'with invalid inputs options' do
+        expect { WithInvalidInputOptions.call(value: 'value') }.to raise_error(NameError)
+      end
+
+      it 'with invalid inputs options inherited' do
+        expect do
+          InheritedFromChainWithInvalidInputOptions.call(value: 'value')
+        end.to raise_error(NameError)
+      end
+    end
+  end
+
+  context 'common interactor logic' do
+    subject { DummyService }
+
+    it_behaves_like 'common interactor logic'
+  end
+
+  context 'inheritance from chain of superclasses' do
+    subject { InheritedFromChainDummyService }
+
+    it_behaves_like 'common interactor logic'
+  end
+
+  context 'when a service tries to change inputs' do
+    it 'raises InputsMutationError' do
+      expect { MutatingInputsService.call }.to raise_error(SolidInteractor::Errors::InputsMutationError)
+    end
+
+    it 'keeps FrozenError for objects that are not inputs' do
+      expect { MutatingFrozenObjectService.call }.to raise_error(FrozenError)
+    end
+  end
+
+  context 'when inputs have a type' do
+    it 'accepts a value of the expected type' do
+      expect(TypedInputsService.call(page: 1).page).to eq(1)
+    end
+
+    it 'accepts any of the listed types' do
+      expect(TypedInputsService.call(flag: false).flag).to eq(false)
+      expect(TypedInputsService.call(flag: true).flag).to eq(true)
+    end
+
+    it 'skips validation for missing values' do
+      expect { TypedInputsService.call }.not_to raise_error
+    end
+
+    it 'raises InputTypeError for a value of another type' do
+      expect { TypedInputsService.call(page: '1') }
+        .to raise_error(SolidInteractor::Errors::InputTypeError, /page must be Integer/)
+      expect { TypedInputsService.call(flag: 'yes') }
+        .to raise_error(SolidInteractor::Errors::InputTypeError, /TrueClass or FalseClass/)
+    end
+
+    it 'validates types for inherited services' do
+      expect { InheritedTypedInputsService.call(page: '1') }
+        .to raise_error(SolidInteractor::Errors::InputTypeError)
+    end
+  end
+end

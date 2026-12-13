@@ -1,0 +1,125 @@
+# frozen_string_literal: true
+
+module SolidInteractor
+  # Instance-level behavior mixed into every class that includes SolidInteractor.
+  module Base
+    def initialize(data = {})
+      @inputs  = build_inputs(data)
+      @outputs = build_outputs
+
+      apply_default_input_values!
+      validate_inputs!
+
+      @inputs.freeze
+    end
+
+    def call
+      raise NoMethodError, __method__
+    end
+
+    private
+
+    def build_inputs(data)
+      inputs = allowed_inputs
+      struct =
+        if inputs.nil? || inputs.empty?
+          Struct.new(nil, keyword_init: true)
+        else
+          Struct.new(*inputs, keyword_init: true)
+        end
+
+      struct.new(data)
+    end
+
+    def build_outputs
+      outputs = allowed_outputs
+      return nil if outputs.nil? || outputs.empty?
+
+      Struct.new(*outputs, keyword_init: true).new
+    end
+
+    def apply_default_input_values!
+      default_input_values.each do |name, value|
+        @inputs[name] = value unless @inputs[name] || @inputs[name].is_a?(FalseClass)
+      end
+    end
+
+    def validate_inputs!
+      Validators::InputTypes.call(@inputs, input_types)
+      Validators::RequiredInputs.call(@inputs, required_inputs)
+      Validators::InputOptions.call(input_options)
+    end
+
+    def inputs
+      @inputs
+    end
+
+    def outputs
+      @outputs
+    end
+
+    def allowed_inputs
+      if inherited?
+        ancestors_values(:allowed_inputs).flatten.uniq
+      else
+        self.class.allowed_inputs&.uniq&.map(&:to_sym)
+      end
+    end
+
+    def allowed_outputs
+      if inherited?
+        ancestors_values(:allowed_outputs).flatten.uniq
+      else
+        self.class.allowed_outputs&.uniq&.map(&:to_sym)
+      end
+    end
+
+    def default_input_values
+      if inherited?
+        ancestors_values(:default_input_values, reverse: true).inject({}, :merge)
+      else
+        self.class.default_input_values
+      end
+    end
+
+    def required_inputs
+      if inherited?
+        ancestors_values(:required_inputs).flatten.uniq
+      else
+        self.class.required_inputs
+      end
+    end
+
+    def input_types
+      if inherited?
+        ancestors_values(:input_types, reverse: true).inject({}, :merge)
+      else
+        self.class.input_types
+      end
+    end
+
+    def input_options
+      if inherited?
+        ancestors_values(:input_options).flatten.uniq
+      else
+        self.class.input_options.uniq
+      end
+    end
+
+    # Collects non-empty values of a class-level setting from every ancestor that defines it.
+    def ancestors_values(method_name, reverse: false)
+      ancestors = self.class.ancestors
+      ancestors = ancestors.reverse if reverse
+
+      ancestors.filter_map do |ancestor|
+        ancestor.public_send(method_name) if ancestor.respond_to?(method_name)
+      end.reject(&:empty?)
+    end
+
+    def inherited?
+      superclass = self.class.superclass
+
+      superclass != Object && superclass.include?(SolidInteractor)
+    end
+  end
+end
