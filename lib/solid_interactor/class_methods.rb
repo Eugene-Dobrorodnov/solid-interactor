@@ -67,12 +67,11 @@ module SolidInteractor
     private
 
     def set_default_input_values!(name, **arguments)
-      @default_input_values ||= {}
-
-      default = arguments.values_at(:default, 'default').compact.first
       return unless arguments.key?(:default) || arguments.key?('default')
 
-      @default_input_values[name] = default.is_a?(Proc) ? default.call : default
+      @default_input_values ||= {}
+      default = arguments.key?(:default) ? arguments[:default] : arguments['default']
+      @default_input_values[name] = default
     end
 
     def set_required_inputs!(name, **arguments)

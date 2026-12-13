@@ -40,7 +40,9 @@ module SolidInteractor
 
     def apply_default_input_values!
       default_input_values.each do |name, value|
-        @inputs[name] = value unless @inputs[name] || @inputs[name].is_a?(FalseClass)
+        next unless @inputs[name].nil?
+
+        @inputs[name] = value.is_a?(Proc) ? value.call : value
       end
     end
 

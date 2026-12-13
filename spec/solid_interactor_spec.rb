@@ -233,4 +233,22 @@ describe SolidInteractor do
         .to raise_error(SolidInteractor::Errors::InputTypeError)
     end
   end
+
+  it 'evaluates default lambda on every call' do
+    counter = 0
+
+    klass = Class.new do
+      include SolidInteractor
+
+      input :seq, default: -> { counter += 1 }
+      outputs :seq
+
+      def call
+        outputs.seq = inputs.seq
+      end
+    end
+
+    expect(klass.call.seq).to eq(1)
+    expect(klass.call.seq).to eq(2)
+  end
 end
