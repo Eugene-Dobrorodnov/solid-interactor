@@ -72,7 +72,7 @@ All exceptions inherit from `SolidInteractor::Error`:
 * `SolidInteractor::UnknownInputError` — undeclared input key passed to `.call`.
 * `SolidInteractor::InputTypeError` — input value does not match the expected `type:`.
 * `SolidInteractor::InputsMutationError` — attempt to modify `inputs` inside `#call`.
-* `SolidInteractor::InvalidInputOptionError` — unknown option passed to
+* `SolidInteractor::InvalidInputOptionError` — unknown option passed to `input` DSL.
 
 ## License
 
