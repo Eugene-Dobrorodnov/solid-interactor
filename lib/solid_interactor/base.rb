@@ -20,22 +20,11 @@ module SolidInteractor
     private
 
     def build_inputs(data)
-      inputs = allowed_inputs
-      struct =
-        if inputs.nil? || inputs.empty?
-          Struct.new(nil, keyword_init: true)
-        else
-          Struct.new(*inputs, keyword_init: true)
-        end
-
-      struct.new(data)
+      self.class.inputs_struct.new(data)
     end
 
     def build_outputs
-      outputs = allowed_outputs
-      return nil if outputs.nil? || outputs.empty?
-
-      Struct.new(*outputs, keyword_init: true).new
+      self.class.outputs_struct&.new
     end
 
     def apply_default_input_values!

@@ -270,4 +270,22 @@ describe SolidInteractor do
 
     expect(klass.call(flag: false).flag).to be(false)
   end
+
+  it "caches inputs and outputs Struct classes across calls" do
+    klass = Class.new do
+      include SolidInteractor
+
+      input :x
+      outputs :y
+
+      def call
+        outputs.y = inputs.x
+      end
+    end
+
+    first_result = klass.call(x: 1)
+    second_result = klass.call(x: 2)
+
+    expect(first_result.class).to equal(second_result.class)
+  end
 end

@@ -37,7 +37,30 @@ module SolidInteractor
     end
 
     def outputs(*attrs)
-      @allowed_outputs = attrs
+      @allowed_outputs ||= []
+      @allowed_outputs.concat(attrs)
+    end
+
+    def inputs_struct
+      @inputs_struct ||= begin
+        keys = resolved_allowed_inputs
+        keys.empty? ? Struct.new(nil, keyword_init: true) : Struct.new(*keys, keyword_init: true)
+      end
+    end
+
+    def outputs_struct
+      @outputs_struct ||= begin
+        keys = resolved_allowed_outputs
+        keys.empty? ? nil : Struct.new(*keys, keyword_init: true)
+      end
+    end
+
+    def resolved_allowed_inputs
+      ancestors.filter_map { |a| a.allowed_inputs if a.respond_to?(:allowed_inputs) }.flatten.uniq.map(&:to_sym)
+    end
+
+    def resolved_allowed_outputs
+      ancestors.filter_map { |a| a.allowed_outputs if a.respond_to?(:allowed_outputs) }.flatten.uniq.map(&:to_sym)
     end
 
     def allowed_inputs
