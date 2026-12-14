@@ -10,7 +10,7 @@ module SolidInteractor
     rescue FrozenError => e
       # Only wrap errors raised by the inputs struct itself, not unrelated frozen objects
       if obj && e.receiver.equal?(obj.__send__(:inputs))
-        raise Errors::InputsMutationError, "inputs are read-only: #{e.message}"
+        raise InputsMutationError, "inputs are read-only: #{e.message}"
       end
 
       raise e
@@ -37,7 +37,30 @@ module SolidInteractor
     end
 
     def outputs(*attrs)
-      @allowed_outputs = attrs
+      @allowed_outputs ||= []
+      @allowed_outputs.concat(attrs)
+    end
+
+    def inputs_struct
+      @inputs_struct ||= begin
+        keys = resolved_allowed_inputs
+        keys.empty? ? Struct.new(nil, keyword_init: true) : Struct.new(*keys, keyword_init: true)
+      end
+    end
+
+    def outputs_struct
+      @outputs_struct ||= begin
+        keys = resolved_allowed_outputs
+        keys.empty? ? nil : Struct.new(*keys, keyword_init: true)
+      end
+    end
+
+    def resolved_allowed_inputs
+      ancestors.filter_map { |a| a.allowed_inputs if a.respond_to?(:allowed_inputs) }.flatten.uniq.map(&:to_sym)
+    end
+
+    def resolved_allowed_outputs
+      ancestors.filter_map { |a| a.allowed_outputs if a.respond_to?(:allowed_outputs) }.flatten.uniq.map(&:to_sym)
     end
 
     def allowed_inputs
@@ -67,12 +90,11 @@ module SolidInteractor
     private
 
     def set_default_input_values!(name, **arguments)
-      @default_input_values ||= {}
-
-      default = arguments.values_at(:default, 'default').compact.first
       return unless arguments.key?(:default) || arguments.key?('default')
 
-      @default_input_values[name] = default.is_a?(Proc) ? default.call : default
+      @default_input_values ||= {}
+      default = arguments.key?(:default) ? arguments[:default] : arguments['default']
+      @default_input_values[name] = default
     end
 
     def set_required_inputs!(name, **arguments)

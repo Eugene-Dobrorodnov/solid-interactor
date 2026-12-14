@@ -20,27 +20,25 @@ module SolidInteractor
     private
 
     def build_inputs(data)
-      inputs = allowed_inputs
-      struct =
-        if inputs.nil? || inputs.empty?
-          Struct.new(nil, keyword_init: true)
-        else
-          Struct.new(*inputs, keyword_init: true)
-        end
+      normalized_data = data.is_a?(Hash) ? data.transform_keys(&:to_sym) : data
 
-      struct.new(data)
+      if normalized_data.is_a?(Hash)
+        unknown_keys = normalized_data.keys - self.class.resolved_allowed_inputs
+        raise UnknownInputError, "Unknown inputs: #{unknown_keys.join(', ')}" unless unknown_keys.empty?
+      end
+
+      self.class.inputs_struct.new(normalized_data)
     end
 
     def build_outputs
-      outputs = allowed_outputs
-      return nil if outputs.nil? || outputs.empty?
-
-      Struct.new(*outputs, keyword_init: true).new
+      self.class.outputs_struct&.new
     end
 
     def apply_default_input_values!
       default_input_values.each do |name, value|
-        @inputs[name] = value unless @inputs[name] || @inputs[name].is_a?(FalseClass)
+        next unless @inputs[name].nil?
+
+        @inputs[name] = value.is_a?(Proc) ? value.call : value
       end
     end
 

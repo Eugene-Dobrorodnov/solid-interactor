@@ -1,8 +1,11 @@
 # frozen_string_literal: true
 
 module SolidInteractor
-  module Errors
-    class InputsMutationError < StandardError; end
-    class InputTypeError < StandardError; end
-  end
+  class Error < StandardError; end
+
+  class InputsMutationError < Error; end
+  class InputTypeError < Error; end
+  class MissingInputError < Error; end
+  class InvalidInputOptionError < Error; end
+  class UnknownInputError < Error; end
 end
