@@ -20,7 +20,14 @@ module SolidInteractor
     private
 
     def build_inputs(data)
-      self.class.inputs_struct.new(data)
+      normalized_data = data.is_a?(Hash) ? data.transform_keys(&:to_sym) : data
+
+      if normalized_data.is_a?(Hash)
+        unknown_keys = normalized_data.keys - self.class.resolved_allowed_inputs
+        raise UnknownInputError, "Unknown inputs: #{unknown_keys.join(', ')}" unless unknown_keys.empty?
+      end
+
+      self.class.inputs_struct.new(normalized_data)
     end
 
     def build_outputs

@@ -166,25 +166,25 @@ describe SolidInteractor do
       end
 
       it 'without required inputs' do
-        expect { subject.call }.to raise_error(KeyError)
+        expect { subject.call }.to raise_error(SolidInteractor::MissingInputError)
       end
 
       it 'with nil required inputs' do
-        expect { subject.call(required_param: nil) }.to raise_error(KeyError)
+        expect { subject.call(required_param: nil) }.to raise_error(SolidInteractor::MissingInputError)
       end
 
       it 'with invalid inputs' do
-        expect { subject.call(invalid_param: 'invalid') }.to raise_error(ArgumentError)
+        expect { subject.call(invalid_param: 'invalid') }.to raise_error(SolidInteractor::UnknownInputError)
       end
 
       it 'with invalid inputs options' do
-        expect { WithInvalidInputOptions.call(value: 'value') }.to raise_error(NameError)
+        expect { WithInvalidInputOptions.call(value: 'value') }.to raise_error(SolidInteractor::InvalidInputOptionError)
       end
 
       it 'with invalid inputs options inherited' do
         expect do
           InheritedFromChainWithInvalidInputOptions.call(value: 'value')
-        end.to raise_error(NameError)
+        end.to raise_error(SolidInteractor::InvalidInputOptionError)
       end
     end
   end
@@ -203,7 +203,7 @@ describe SolidInteractor do
 
   context 'when a service tries to change inputs' do
     it 'raises InputsMutationError' do
-      expect { MutatingInputsService.call }.to raise_error(SolidInteractor::Errors::InputsMutationError)
+      expect { MutatingInputsService.call }.to raise_error(SolidInteractor::InputsMutationError)
     end
 
     it 'keeps FrozenError for objects that are not inputs' do
@@ -227,14 +227,14 @@ describe SolidInteractor do
 
     it 'raises InputTypeError for a value of another type' do
       expect { TypedInputsService.call(page: '1') }
-        .to raise_error(SolidInteractor::Errors::InputTypeError, /page must be Integer/)
+        .to raise_error(SolidInteractor::InputTypeError, /page must be Integer/)
       expect { TypedInputsService.call(flag: 'yes') }
-        .to raise_error(SolidInteractor::Errors::InputTypeError, /TrueClass or FalseClass/)
+        .to raise_error(SolidInteractor::InputTypeError, /TrueClass or FalseClass/)
     end
 
     it 'validates types for inherited services' do
       expect { InheritedTypedInputsService.call(page: '1') }
-        .to raise_error(SolidInteractor::Errors::InputTypeError)
+        .to raise_error(SolidInteractor::InputTypeError)
     end
   end
 

@@ -10,7 +10,7 @@ module SolidInteractor
     rescue FrozenError => e
       # Only wrap errors raised by the inputs struct itself, not unrelated frozen objects
       if obj && e.receiver.equal?(obj.__send__(:inputs))
-        raise Errors::InputsMutationError, "inputs are read-only: #{e.message}"
+        raise InputsMutationError, "inputs are read-only: #{e.message}"
       end
 
       raise e

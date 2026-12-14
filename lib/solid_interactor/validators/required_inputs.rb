@@ -11,7 +11,7 @@ module SolidInteractor
 
       def call
         @required_inputs.each do |name|
-          raise KeyError, "#{name} is required" if @inputs[name].nil?
+          raise MissingInputError, "#{name} is required" if @inputs[name].nil?
         end
       end
     end

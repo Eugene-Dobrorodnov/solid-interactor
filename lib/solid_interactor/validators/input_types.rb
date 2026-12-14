@@ -15,7 +15,7 @@ module SolidInteractor
           expected = Array(types)
           next if value.nil? || expected.any? { |type| value.is_a?(type) }
 
-          raise Errors::InputTypeError, "#{name} must be #{expected.join(' or ')}, got #{value.class}"
+          raise InputTypeError, "#{name} must be #{expected.join(' or ')}, got #{value.class}"
         end
       end
     end
