@@ -169,6 +169,10 @@ describe SolidInteractor do
         expect { subject.call }.to raise_error(KeyError)
       end
 
+      it 'with nil required inputs' do
+        expect { subject.call(required_param: nil) }.to raise_error(KeyError)
+      end
+
       it 'with invalid inputs' do
         expect { subject.call(invalid_param: 'invalid') }.to raise_error(ArgumentError)
       end
@@ -250,5 +254,20 @@ describe SolidInteractor do
 
     expect(klass.call.seq).to eq(1)
     expect(klass.call.seq).to eq(2)
+  end
+
+  it "allows false for required inputs" do
+    klass = Class.new do
+      include SolidInteractor
+
+      input :flag, required: true, type: [TrueClass, FalseClass]
+      outputs :flag
+
+      def call
+        outputs.flag = inputs.flag
+      end
+    end
+
+    expect(klass.call(flag: false).flag).to be(false)
   end
 end
