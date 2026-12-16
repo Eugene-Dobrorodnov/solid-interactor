@@ -1,7 +1,7 @@
 PATH
   remote: .
   specs:
-    solid_interactor (0.2.0)
+    solid_interactor (0.3.0)
 
 GEM
   remote: https://rubygems.org/
