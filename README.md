@@ -52,8 +52,14 @@ result.total   # => 42
 
 * `required: true` — raises a validation error when the argument is omitted.
 * `type: ClassName` — validates that the supplied value is an instance of the specified class.
-* `in: values` — validates that the supplied value is included in the given collection.
+* `in: values` — validates that the supplied value is included in the given collection. Missing and `nil` values are allowed.
 * `default: value_or_proc` — sets a fallback value or evaluates a lambda when no value is passed.
+
+Options can be combined for an input:
+
+```ruby
+input :role, in: ['admin', 'user'], required: true, type: String
+```
 
 ### Immutable Inputs
 

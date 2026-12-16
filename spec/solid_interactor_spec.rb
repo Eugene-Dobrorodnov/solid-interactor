@@ -113,6 +113,17 @@ end
 
 class InheritedIncludedInputsService < IncludedInputsService; end
 
+class CombinedInputOptionsService
+  include SolidInteractor
+
+  input :item, in: [1, 2], required: true, type: Integer
+  outputs :item
+
+  def call
+    outputs.item = inputs.item
+  end
+end
+
 describe SolidInteractor do
   shared_examples 'common interactor logic' do
     let(:params) do
@@ -252,6 +263,15 @@ describe SolidInteractor do
   end
 
   context 'when inputs have an inclusion' do
+    it 'allows combining inclusion and required options' do
+      expect(CombinedInputOptionsService.call(item: 1).item).to eq(1)
+      expect { CombinedInputOptionsService.call }.to raise_error(SolidInteractor::MissingInputError)
+      expect { CombinedInputOptionsService.call(item: 3) }
+        .to raise_error(SolidInteractor::InputInclusionError)
+      expect { CombinedInputOptionsService.call(item: '3') }
+        .to raise_error(SolidInteractor::InputTypeError)
+    end
+
     it 'accepts a value in the inclusion collection' do
       expect(IncludedInputsService.call(status: 'published').status).to eq('published')
     end
