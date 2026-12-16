@@ -7,5 +7,7 @@
 /spec/reports/
 /tmp/
 .DS_Store
+*.code-workspace
 *.sublime-project
 *.sublime-workspace
+/.vscode/
