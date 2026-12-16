@@ -34,6 +34,7 @@ module SolidInteractor
       set_default_input_values!(name, **arguments)
       set_required_inputs!(name, **arguments)
       set_input_types!(name, **arguments)
+      set_input_inclusions!(name, **arguments)
     end
 
     def outputs(*attrs)
@@ -83,6 +84,10 @@ module SolidInteractor
       @input_types || {}
     end
 
+    def input_inclusions
+      @input_inclusions || {}
+    end
+
     def input_options
       @input_options || []
     end
@@ -107,6 +112,13 @@ module SolidInteractor
       type = arguments[:type] || arguments['type']
 
       @input_types[name] = type if type
+    end
+
+    def set_input_inclusions!(name, **arguments)
+      @input_inclusions ||= {}
+      inclusion = arguments.key?(:in) ? arguments[:in] : arguments['in']
+
+      @input_inclusions[name] = inclusion if arguments.key?(:in) || arguments.key?('in')
     end
   end
 end

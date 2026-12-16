@@ -100,6 +100,19 @@ end
 
 class InheritedTypedInputsService < TypedInputsService; end
 
+class IncludedInputsService
+  include SolidInteractor
+
+  input :status, in: %w[draft published]
+  outputs :status
+
+  def call
+    outputs.status = inputs.status
+  end
+end
+
+class InheritedIncludedInputsService < IncludedInputsService; end
+
 describe SolidInteractor do
   shared_examples 'common interactor logic' do
     let(:params) do
@@ -235,6 +248,26 @@ describe SolidInteractor do
     it 'validates types for inherited services' do
       expect { InheritedTypedInputsService.call(page: '1') }
         .to raise_error(SolidInteractor::InputTypeError)
+    end
+  end
+
+  context 'when inputs have an inclusion' do
+    it 'accepts a value in the inclusion collection' do
+      expect(IncludedInputsService.call(status: 'published').status).to eq('published')
+    end
+
+    it 'skips validation for missing values' do
+      expect { IncludedInputsService.call }.not_to raise_error
+    end
+
+    it 'raises InputInclusionError for a value outside the inclusion collection' do
+      expect { IncludedInputsService.call(status: 'archived') }
+        .to raise_error(SolidInteractor::InputInclusionError, /status must be included/)
+    end
+
+    it 'validates inclusions for inherited services' do
+      expect { InheritedIncludedInputsService.call(status: 'archived') }
+        .to raise_error(SolidInteractor::InputInclusionError)
     end
   end
 

@@ -5,6 +5,7 @@ module SolidInteractor
 
   class InputsMutationError < Error; end
   class InputTypeError < Error; end
+  class InputInclusionError < Error; end
   class MissingInputError < Error; end
   class InvalidInputOptionError < Error; end
   class UnknownInputError < Error; end

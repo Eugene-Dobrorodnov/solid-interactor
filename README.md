@@ -52,6 +52,7 @@ result.total   # => 42
 
 * `required: true` — raises a validation error when the argument is omitted.
 * `type: ClassName` — validates that the supplied value is an instance of the specified class.
+* `in: values` — validates that the supplied value is included in the given collection.
 * `default: value_or_proc` — sets a fallback value or evaluates a lambda when no value is passed.
 
 ### Immutable Inputs
@@ -71,6 +72,7 @@ All exceptions inherit from `SolidInteractor::Error`:
 * `SolidInteractor::MissingInputError` — required input is missing or `nil`.
 * `SolidInteractor::UnknownInputError` — undeclared input key passed to `.call`.
 * `SolidInteractor::InputTypeError` — input value does not match the expected `type:`.
+* `SolidInteractor::InputInclusionError` — input value is not included in the expected `in:`.
 * `SolidInteractor::InputsMutationError` — attempt to modify `inputs` inside `#call`.
 * `SolidInteractor::InvalidInputOptionError` — unknown option passed to `input` DSL.
 
