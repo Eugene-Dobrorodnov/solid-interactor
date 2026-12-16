@@ -12,7 +12,7 @@ Gem::Specification.new do |spec|
   spec.description   = "A small service-object mixin. A class that does include SolidInteractor declares typed inputs and outputs."
   spec.homepage      = "https://github.com/Eugene-Dobrorodnov/solid-interactor"
   spec.license       = "MIT"
-  spec.required_ruby_version = ">= 2.4.0"
+  spec.required_ruby_version = ">= 2.7.0"
 
   spec.metadata["allowed_push_host"] = "https://rubygems.org"
 
