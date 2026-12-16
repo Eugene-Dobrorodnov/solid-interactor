@@ -100,6 +100,30 @@ end
 
 class InheritedTypedInputsService < TypedInputsService; end
 
+class IncludedInputsService
+  include SolidInteractor
+
+  input :status, in: %w[draft published]
+  outputs :status
+
+  def call
+    outputs.status = inputs.status
+  end
+end
+
+class InheritedIncludedInputsService < IncludedInputsService; end
+
+class CombinedInputOptionsService
+  include SolidInteractor
+
+  input :item, in: [1, 2], required: true, type: Integer
+  outputs :item
+
+  def call
+    outputs.item = inputs.item
+  end
+end
+
 describe SolidInteractor do
   shared_examples 'common interactor logic' do
     let(:params) do
@@ -235,6 +259,35 @@ describe SolidInteractor do
     it 'validates types for inherited services' do
       expect { InheritedTypedInputsService.call(page: '1') }
         .to raise_error(SolidInteractor::InputTypeError)
+    end
+  end
+
+  context 'when inputs have an inclusion' do
+    it 'allows combining inclusion and required options' do
+      expect(CombinedInputOptionsService.call(item: 1).item).to eq(1)
+      expect { CombinedInputOptionsService.call }.to raise_error(SolidInteractor::MissingInputError)
+      expect { CombinedInputOptionsService.call(item: 3) }
+        .to raise_error(SolidInteractor::InputInclusionError)
+      expect { CombinedInputOptionsService.call(item: '3') }
+        .to raise_error(SolidInteractor::InputTypeError)
+    end
+
+    it 'accepts a value in the inclusion collection' do
+      expect(IncludedInputsService.call(status: 'published').status).to eq('published')
+    end
+
+    it 'skips validation for missing values' do
+      expect { IncludedInputsService.call }.not_to raise_error
+    end
+
+    it 'raises InputInclusionError for a value outside the inclusion collection' do
+      expect { IncludedInputsService.call(status: 'archived') }
+        .to raise_error(SolidInteractor::InputInclusionError, /status must be included/)
+    end
+
+    it 'validates inclusions for inherited services' do
+      expect { InheritedIncludedInputsService.call(status: 'archived') }
+        .to raise_error(SolidInteractor::InputInclusionError)
     end
   end
 

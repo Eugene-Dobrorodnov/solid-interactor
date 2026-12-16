@@ -43,9 +43,10 @@ module SolidInteractor
     end
 
     def validate_inputs!
-      Validators::InputTypes.call(@inputs, input_types)
-      Validators::RequiredInputs.call(@inputs, required_inputs)
       Validators::InputOptions.call(input_options)
+      Validators::RequiredInputs.call(@inputs, required_inputs)
+      Validators::InputTypes.call(@inputs, input_types)
+      Validators::InputInclusions.call(@inputs, input_inclusions)
     end
 
     def inputs
@@ -93,6 +94,14 @@ module SolidInteractor
         ancestors_values(:input_types, reverse: true).inject({}, :merge)
       else
         self.class.input_types
+      end
+    end
+
+    def input_inclusions
+      if inherited?
+        ancestors_values(:input_inclusions, reverse: true).inject({}, :merge)
+      else
+        self.class.input_inclusions
       end
     end
 

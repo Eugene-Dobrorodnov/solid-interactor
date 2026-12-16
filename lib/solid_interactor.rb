@@ -12,6 +12,7 @@ require 'solid_interactor/errors'
 require 'solid_interactor/validators/base'
 require 'solid_interactor/validators/input_options'
 require 'solid_interactor/validators/input_types'
+require 'solid_interactor/validators/input_inclusions'
 require 'solid_interactor/validators/required_inputs'
 
 # This module helps to build pretty services.
@@ -26,6 +27,7 @@ require 'solid_interactor/validators/required_inputs'
 #     input :page, required: true, type: Integer
 #     input :per_page, default: 10
 #     input :allow_action, default: false
+#     input :role, in: ['admin', 'user']
 #     # or with lambda
 #     input :per_page, default: -> { rand(10..100) }
 #
@@ -42,7 +44,7 @@ require 'solid_interactor/validators/required_inputs'
 #
 #   UserFilter.call(page: 1).scope
 module SolidInteractor
-  AVAILABLE_INPUT_OPTIONS = %i[required default type].freeze
+  AVAILABLE_INPUT_OPTIONS = %i[required default type in].freeze
 
   def self.included(base)
     base.include(Base)
