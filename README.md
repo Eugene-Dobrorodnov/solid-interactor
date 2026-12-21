@@ -1,6 +1,6 @@
 # SolidInteractor
 
-Lightweight, zero-dependency implementation of the Interactor pattern for Ruby. Organizes complex business logic into single-purpose, composable service objects with built-in context management.
+Lightweight, zero-runtime-dependency implementation of the Interactor pattern for Ruby. Organizes complex business logic into single-purpose, composable service objects with a clear input/output contract.
 
 ## Installation
 
@@ -21,6 +21,7 @@ Or install it yourself as:
 ## Usage
 
 Include `SolidInteractor` in your service class, declare its contract, and implement `#call`:
+
 ```ruby
 class SearchArticles
   include SolidInteractor
@@ -33,9 +34,9 @@ class SearchArticles
 
   def call
     outputs.scope = Article.where(published: inputs.published)
-    
+
     if inputs.keyword
-      outputs.scope = outputs.scope.where("title ILIKE ?", "%#{inputs.keyword}%") 
+      outputs.scope = outputs.scope.where("title ILIKE ?", "%#{inputs.keyword}%")
     end
 
     outputs.scope = outputs.scope.limit(inputs.limit)
@@ -49,7 +50,7 @@ Invoke the service with `.call` and access declared outputs directly on the resu
 ```ruby
 result = SearchArticles.call(keyword: "ruby", limit: 5)
 result.scope # => ActiveRecord::Relation
-result.total   # => 42
+result.total # => 42
 ```
 
 ## Inputs
@@ -69,10 +70,10 @@ input :sort
 
 Use `input` with options when an input needs validation or a default:
 
-* `required: true` — raises a validation error when the argument is omitted.
-* `type: ClassName` — validates that the supplied value is an instance of the specified class.
+* `required: true` — raises a validation error when the argument is omitted or `nil`.
+* `type: ClassName` — validates that the supplied value is an instance of the specified class. A list such as `[Integer, Float]` accepts an instance of any listed class. Missing and `nil` values are not type-checked.
 * `in: values` — validates that the supplied value is included in the given collection. Missing and `nil` values are allowed.
-* `default: value_or_proc` — sets a fallback value or evaluates a lambda when no value is passed.
+* `default: value_or_proc` — sets a fallback value or evaluates a proc when the input is missing or `nil`.
 
 Options can be combined:
 
@@ -104,19 +105,52 @@ output :scope
 output :total
 ```
 
-Use `output` with `type` to declare a typed output:
+Use `output` with `type` to declare a typed output. It accepts a class or a list of classes, and validates non-`nil` values after `#call`; an output left unset remains `nil`:
 
 ```ruby
 output :total, type: Integer
 ```
 
-Outputs are assigned during `#call`; typed values are validated after it completes. Output declarations and their types are inherited, and a subclass can override a parent's output type.
+Outputs are assigned during `#call`. Output declarations and their types are inherited, and a subclass can override a parent's output type.
 
 ```ruby
 def call
   outputs.total = 42
 end
 ```
+
+## Inheritance
+
+Interactor subclasses inherit their parent's input and output declarations, validation rules, and input defaults. A child can extend the inherited contract and override inherited defaults, types, or inclusion rules by redeclaring them. Required input rules remain in force in subclasses. This supports flexible service hierarchies in the spirit of **SOLID**.
+
+## Organizer
+
+`SolidInteractor` intentionally has no `Organizer` entity, to avoid magic. When you need to combine services into one workflow, create a regular interactor and call the other services from its `#call` method using plain Ruby:
+
+```ruby
+class PlaceOrder
+  include SolidInteractor
+
+  input :cart, required: true
+  outputs :order, :payment
+
+  def call
+    ActiveRecord::Base.transaction do
+      order = CreateOrder.call(cart: inputs.cart).order
+      payment = CapturePayment.call(order: order).payment
+    end
+
+    outputs.order = order
+    outputs.payment = payment
+  end
+end
+```
+
+There is no `context.fail!` mechanism. Services use standard Ruby exceptions instead: if `CapturePayment` raises an application error such as `InsufficientFundsError`, it immediately interrupts the workflow. When the exception escapes the `ActiveRecord::Base.transaction` block, ActiveRecord rolls back the transaction. Handle the error at the application boundary, for example with `rescue_from` in `ApplicationController`, instead of checking `result.failure?` after each step.
+
+## Framework Independence
+
+The gem has no runtime dependencies and does not require Rails. The same interactors can be used in a Rails monolith, Sinatra, Hanami, or background workers. Framework-specific features, such as the ActiveRecord transaction in the example above, remain optional and are provided by the application.
 
 ## Errors
 
