@@ -6,6 +6,7 @@ module SolidInteractor
     def call(data = {})
       obj = new(data)
       obj.call
+      obj.__send__ :validate_outputs!
       obj.__send__ :outputs
     rescue FrozenError => e
       # Only wrap errors raised by the inputs struct itself, not unrelated frozen objects
@@ -40,6 +41,14 @@ module SolidInteractor
     def outputs(*attrs)
       @allowed_outputs ||= []
       @allowed_outputs.concat(attrs)
+    end
+
+    def output(name, **arguments)
+      @output_options ||= []
+      @output_options << { name => arguments.keys.map(&:to_sym) }
+
+      outputs(name)
+      set_output_types!(name, **arguments)
     end
 
     def inputs_struct
@@ -92,6 +101,14 @@ module SolidInteractor
       @input_options || []
     end
 
+    def output_types
+      @output_types || {}
+    end
+
+    def output_options
+      @output_options || []
+    end
+
     private
 
     def set_default_input_values!(name, **arguments)
@@ -119,6 +136,13 @@ module SolidInteractor
       inclusion = arguments.key?(:in) ? arguments[:in] : arguments['in']
 
       @input_inclusions[name] = inclusion if arguments.key?(:in) || arguments.key?('in')
+    end
+
+    def set_output_types!(name, **arguments)
+      @output_types ||= {}
+      type = arguments[:type] || arguments['type']
+
+      @output_types[name] = type if type
     end
   end
 end

@@ -100,6 +100,40 @@ end
 
 class InheritedTypedInputsService < TypedInputsService; end
 
+class TypedOutputsService
+  include SolidInteractor
+
+  output :result, type: Integer
+
+  def call
+    outputs.result = 42
+  end
+end
+
+class InheritedTypedOutputsService < TypedOutputsService; end
+
+class InvalidTypedOutputsService < TypedOutputsService
+  def call
+    outputs.result = 'not an integer'
+  end
+end
+
+class OverriddenTypedOutputsService < TypedOutputsService
+  output :result, type: String
+
+  def call
+    outputs.result = 'valid'
+  end
+end
+
+class WithInvalidOutputOptions
+  include SolidInteractor
+
+  output :value, invalid_param: true
+
+  def call; end
+end
+
 class IncludedInputsService
   include SolidInteractor
 
@@ -259,6 +293,49 @@ describe SolidInteractor do
     it 'validates types for inherited services' do
       expect { InheritedTypedInputsService.call(page: '1') }
         .to raise_error(SolidInteractor::InputTypeError)
+    end
+  end
+
+  context 'when outputs have a type' do
+    it 'accepts values of the expected type' do
+      expect(TypedOutputsService.call.result).to eq(42)
+    end
+
+    it 'raises OutputTypeError for a value of another type' do
+      expect { InvalidTypedOutputsService.call }
+        .to raise_error(SolidInteractor::OutputTypeError, /result must be Integer/)
+    end
+
+    it 'validates inherited output types' do
+      expect(InheritedTypedOutputsService.call.result).to eq(42)
+      invalid_subclass = Class.new(InheritedTypedOutputsService) do
+        def call
+          outputs.result = 'wrong'
+        end
+      end
+
+      expect { invalid_subclass.call }.to raise_error(SolidInteractor::OutputTypeError)
+    end
+
+    it 'allows a subclass to override an inherited output type' do
+      expect(OverriddenTypedOutputsService.call.result).to eq('valid')
+    end
+
+    it 'skips validation for nil output values' do
+      klass = Class.new do
+        include SolidInteractor
+
+        output :result, type: Integer
+
+        def call; end
+      end
+
+      expect { klass.call }.not_to raise_error
+    end
+
+    it 'rejects unknown output options' do
+      expect { WithInvalidOutputOptions.call }
+        .to raise_error(SolidInteractor::InvalidOutputOptionError)
     end
   end
 

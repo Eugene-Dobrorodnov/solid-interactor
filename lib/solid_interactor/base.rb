@@ -9,6 +9,7 @@ module SolidInteractor
 
       apply_default_input_values!
       validate_inputs!
+      validate_output_options!
 
       @inputs.freeze
     end
@@ -47,6 +48,14 @@ module SolidInteractor
       Validators::RequiredInputs.call(@inputs, required_inputs)
       Validators::InputTypes.call(@inputs, input_types)
       Validators::InputInclusions.call(@inputs, input_inclusions)
+    end
+
+    def validate_outputs!
+      Validators::OutputTypes.call(@outputs, output_types)
+    end
+
+    def validate_output_options!
+      Validators::OutputOptions.call(output_options)
     end
 
     def inputs
@@ -110,6 +119,22 @@ module SolidInteractor
         ancestors_values(:input_options).flatten.uniq
       else
         self.class.input_options.uniq
+      end
+    end
+
+    def output_types
+      if inherited?
+        ancestors_values(:output_types, reverse: true).inject({}, :merge)
+      else
+        self.class.output_types
+      end
+    end
+
+    def output_options
+      if inherited?
+        ancestors_values(:output_options).flatten.uniq
+      else
+        self.class.output_options.uniq
       end
     end
 
