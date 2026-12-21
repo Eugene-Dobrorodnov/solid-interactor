@@ -33,7 +33,11 @@ class SearchArticles
 
   def call
     outputs.scope = Article.where(published: inputs.published)
-    outputs.scope = outputs.scope.where("title ILIKE ?", "%#{inputs.keyword}%") if inputs.keyword
+    
+    if inputs.keyword
+      outputs.scope = outputs.scope.where("title ILIKE ?", "%#{inputs.keyword}%") 
+    end
+
     outputs.scope = outputs.scope.limit(inputs.limit)
     outputs.total = outputs.scope.count
   end
@@ -48,28 +52,34 @@ result.scope # => ActiveRecord::Relation
 result.total   # => 42
 ```
 
-#### Input Options
+## Inputs
+
+Inputs without options can be declared together:
+
+```ruby
+inputs :keyword, :sort
+```
+
+Or one at a time:
+
+```ruby
+input :keyword
+input :sort
+```
+
+Use `input` with options when an input needs validation or a default:
 
 * `required: true` — raises a validation error when the argument is omitted.
 * `type: ClassName` — validates that the supplied value is an instance of the specified class.
 * `in: values` — validates that the supplied value is included in the given collection. Missing and `nil` values are allowed.
 * `default: value_or_proc` — sets a fallback value or evaluates a lambda when no value is passed.
 
-Options can be combined for an input:
+Options can be combined:
 
 ```ruby
+input :limit, required: true, type: Integer
 input :role, in: ['admin', 'user'], required: true, type: String
 ```
-
-Declare typed outputs with `output`; their values are validated after `#call`:
-
-```ruby
-output :total, type: Integer
-```
-
-Output declarations and their types are inherited, and a subclass can override a parent's output type.
-
-### Immutable Inputs
 
 The `inputs` object is frozen before `#call` runs. Attempting to reassign or mutate an input attribute inside the interactor raises `SolidInteractor::InputsMutationError`:
 
@@ -79,7 +89,36 @@ def call
 end
 ```
 
-### Errors
+## Outputs
+
+Outputs without options can be declared together:
+
+```ruby
+outputs :scope, :total
+```
+
+Or one at a time:
+
+```ruby
+output :scope
+output :total
+```
+
+Use `output` with `type` to declare a typed output:
+
+```ruby
+output :total, type: Integer
+```
+
+Outputs are assigned during `#call`; typed values are validated after it completes. Output declarations and their types are inherited, and a subclass can override a parent's output type.
+
+```ruby
+def call
+  outputs.total = 42
+end
+```
+
+## Errors
 
 All exceptions inherit from `SolidInteractor::Error`:
 
