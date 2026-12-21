@@ -14,6 +14,8 @@ require 'solid_interactor/validators/input_options'
 require 'solid_interactor/validators/input_types'
 require 'solid_interactor/validators/input_inclusions'
 require 'solid_interactor/validators/required_inputs'
+require 'solid_interactor/validators/output_options'
+require 'solid_interactor/validators/output_types'
 
 # This module helps to build pretty services.
 #
@@ -45,6 +47,7 @@ require 'solid_interactor/validators/required_inputs'
 #   UserFilter.call(page: 1).scope
 module SolidInteractor
   AVAILABLE_INPUT_OPTIONS = %i[required default type in].freeze
+  AVAILABLE_OUTPUT_OPTIONS = %i[type].freeze
 
   def self.included(base)
     base.include(Base)

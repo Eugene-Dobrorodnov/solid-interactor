@@ -61,6 +61,14 @@ Options can be combined for an input:
 input :role, in: ['admin', 'user'], required: true, type: String
 ```
 
+Declare typed outputs with `output`; their values are validated after `#call`:
+
+```ruby
+output :total, type: Integer
+```
+
+Output declarations and their types are inherited, and a subclass can override a parent's output type.
+
 ### Immutable Inputs
 
 The `inputs` object is frozen before `#call` runs. Attempting to reassign or mutate an input attribute inside the interactor raises `SolidInteractor::InputsMutationError`:
@@ -78,9 +86,11 @@ All exceptions inherit from `SolidInteractor::Error`:
 * `SolidInteractor::MissingInputError` — required input is missing or `nil`.
 * `SolidInteractor::UnknownInputError` — undeclared input key passed to `.call`.
 * `SolidInteractor::InputTypeError` — input value does not match the expected `type:`.
+* `SolidInteractor::OutputTypeError` — output value does not match the expected `type:`.
 * `SolidInteractor::InputInclusionError` — input value is not included in the expected `in:`.
 * `SolidInteractor::InputsMutationError` — attempt to modify `inputs` inside `#call`.
 * `SolidInteractor::InvalidInputOptionError` — unknown option passed to `input` DSL.
+* `SolidInteractor::InvalidOutputOptionError` — unknown option passed to `output` DSL.
 
 ## License
 
