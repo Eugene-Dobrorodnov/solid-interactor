@@ -3,16 +3,18 @@
 module SolidInteractor
   module Validators
     class InputOptions < Base
+      AVAILABLE_INPUT_OPTIONS = %i[required default type in].freeze
+      
       def initialize(input_options)
-        super()
         @input_options = input_options
       end
 
-      def call
+      def validate!
         invalid_options = @input_options.flat_map(&:values).flatten - AVAILABLE_INPUT_OPTIONS
+        
         return if invalid_options.empty?
 
-        raise InvalidInputOptionError, "Input contains not allowed options: #{invalid_options.join(', ')}"
+        raise InvalidInputOptionError.new(invalid_options: invalid_options)
       end
     end
   end

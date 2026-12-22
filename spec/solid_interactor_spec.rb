@@ -235,6 +235,11 @@ describe SolidInteractor do
         expect { subject.call(invalid_param: 'invalid') }.to raise_error(SolidInteractor::UnknownInputError)
       end
 
+      it 'builds the unknown input message from the error fields' do
+        expect { subject.call(invalid_param: 'invalid') }
+          .to raise_error(SolidInteractor::UnknownInputError, 'Unknown inputs: invalid_param')
+      end
+
       it 'with invalid inputs options' do
         expect { WithInvalidInputOptions.call(value: 'value') }.to raise_error(SolidInteractor::InvalidInputOptionError)
       end
@@ -417,5 +422,71 @@ describe SolidInteractor do
     second_result = klass.call(x: 2)
 
     expect(first_result.class).to equal(second_result.class)
+  end
+
+  it "rejects invalid input type declarations" do
+    klass = Class.new do
+      include SolidInteractor
+
+      input :value, type: "not a class"
+    end
+
+    expect { klass.call(value: "anything") }
+      .to raise_error(SolidInteractor::InvalidInputTypeOptionError) { |error|
+        expect(error.message).to eq("input value type must be a Class or an Array of Classes")
+      }
+  end
+
+  it "rejects empty input type declaration arrays" do
+    klass = Class.new do
+      include SolidInteractor
+
+      input :value, type: []
+    end
+
+    expect { klass.call(value: "anything") }
+      .to raise_error(SolidInteractor::InvalidInputOptionError)
+  end
+
+  it "rejects invalid output type declarations" do
+    klass = Class.new do
+      include SolidInteractor
+
+      output :value, type: "not a class"
+
+      def call
+      end
+    end
+
+    expect { klass.call }
+      .to raise_error(SolidInteractor::InvalidOutputOptionError, /output value type/)
+  end
+
+  it "rejects input inclusions that do not support include?" do
+    klass = Class.new do
+      include SolidInteractor
+
+      input :value, in: Object.new
+    end
+
+    expect { klass.call(value: "anything") }
+      .to raise_error(SolidInteractor::InvalidInputInclusionOptionError) { |error|
+        expect(error.message).to eq("input value in must respond to include?")
+      }
+  end
+
+  it "raises an input type error" do
+    expect { TypedInputsService.call(page: "1") }
+      .to raise_error(SolidInteractor::InputTypeError, "page must be Integer, got String")
+  end
+
+  it "raises an output type error" do
+    expect { InvalidTypedOutputsService.call }
+      .to raise_error(SolidInteractor::OutputTypeError, "result must be Integer, got String")
+  end
+
+  it "raises an input inclusion error" do
+    expect { IncludedInputsService.call(status: "archived") }
+      .to raise_error(SolidInteractor::InputInclusionError, 'status must be included in ["draft", "published"]')
   end
 end
