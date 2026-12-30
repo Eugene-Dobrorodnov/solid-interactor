@@ -4,14 +4,13 @@ module SolidInteractor
   module Validators
     class RequiredInputs < Base
       def initialize(inputs, required_inputs)
-        super()
         @inputs = inputs
         @required_inputs = required_inputs
       end
 
-      def call
+      def validate!
         @required_inputs.each do |name|
-          raise MissingInputError, "#{name} is required" if @inputs[name].nil?
+          raise MissingInputError.new(input_name: name) if @inputs[name].nil?
         end
       end
     end

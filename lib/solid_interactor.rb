@@ -46,9 +46,6 @@ require 'solid_interactor/validators/output_types'
 #
 #   UserFilter.call(page: 1).scope
 module SolidInteractor
-  AVAILABLE_INPUT_OPTIONS = %i[required default type in].freeze
-  AVAILABLE_OUTPUT_OPTIONS = %i[type].freeze
-
   def self.included(base)
     base.include(Base)
     base.extend(ClassMethods)

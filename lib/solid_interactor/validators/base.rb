@@ -3,14 +3,10 @@
 module SolidInteractor
   module Validators
     # Base class for SolidInteractor input validators.
-    # Subclasses implement #call and raise an error when validation fails.
+    # Subclasses implement #validate! and raise an error when validation fails.
     class Base
-      def self.call(...)
-        new(...).call
-      end
-
-      def call
-        raise NotImplementedError, "#{self.class} must implement #call"
+      def validate!
+        raise NotImplementedError, "#{self.class} must implement #validate!"
       end
     end
   end

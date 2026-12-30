@@ -25,7 +25,7 @@ module SolidInteractor
 
       if normalized_data.is_a?(Hash)
         unknown_keys = normalized_data.keys - self.class.resolved_allowed_inputs
-        raise UnknownInputError, "Unknown inputs: #{unknown_keys.join(', ')}" unless unknown_keys.empty?
+        raise UnknownInputError.new(unknown_inputs: unknown_keys) unless unknown_keys.empty?
       end
 
       self.class.inputs_struct.new(normalized_data)
@@ -44,18 +44,18 @@ module SolidInteractor
     end
 
     def validate_inputs!
-      Validators::InputOptions.call(input_options)
-      Validators::RequiredInputs.call(@inputs, required_inputs)
-      Validators::InputTypes.call(@inputs, input_types)
-      Validators::InputInclusions.call(@inputs, input_inclusions)
+      Validators::InputOptions.new(input_options).validate!
+      Validators::RequiredInputs.new(@inputs, required_inputs).validate!
+      Validators::InputTypes.new(@inputs, input_types).validate!
+      Validators::InputInclusions.new(@inputs, input_inclusions).validate!
     end
 
     def validate_outputs!
-      Validators::OutputTypes.call(@outputs, output_types)
+      Validators::OutputTypes.new(@outputs, output_types).validate!
     end
 
     def validate_output_options!
-      Validators::OutputOptions.call(output_options)
+      Validators::OutputOptions.new(output_options).validate!
     end
 
     def inputs
